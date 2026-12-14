@@ -32,7 +32,8 @@ import {createSupabaseServerClient} from '@/lib/supabase/server';
 const stamp=(value:string)=>new Date(value).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo',dateStyle:'short',timeStyle:'short'});
 import tones from '../contratos/works-tones.module.css';
 
-export default async function TechnicalProdsPage(){
+export default async function TechnicalProdsPage({searchParams}:{searchParams:Promise<{prod?:string|string[]}>}){
+ const {prod: requestedProd}=await searchParams;
  const access=await getCurrentPermissionFlags([...appNavigationPermissionKeys,...TECHNICAL_PERMISSIONS]);
  if(!canAccessModule(access,MODULE_ACCESS.prods))redirect(firstAllowedAppRoute(access)??'/login');
  const snapshot=await getTechnicalOperationalData();
@@ -72,7 +73,7 @@ export default async function TechnicalProdsPage(){
  </article>})}</div></section>
  <div className="rounded-lg bg-slate-50 p-4 text-sm"><strong>Continuidade em Obras</strong><p className="mt-1">Contrato, lote e peças permanecem vinculados. O aceite destes documentos não confirma chegada, instalação ou disponibilidade física das peças.</p><Link href={href+'#pecas'} className="mt-2 inline-block font-semibold text-accent underline">Consultar liberações e saldo do contrato</Link></div>
  </div>};});
- return <div className={tones.works+' space-y-6'}><PageHeader title="PRODs e repasses" description="Da pasta recebida aos documentos entregues. Peças, prazos e responsáveis no mesmo lugar."/><ProdWorkspace rows={rows} folders={<FolderWorkflowBoard rows={workflow}/>} registration={canManage?<div>              <h3 className="mb-3 font-semibold">Importar Itens da Obra</h3>
+ return <div className={tones.works+' space-y-6'}><PageHeader title="PRODs e repasses" description="Da pasta recebida aos documentos entregues. Peças, prazos e responsáveis no mesmo lugar."/><ProdWorkspace initialProdId={typeof requestedProd==='string'?requestedProd:undefined} rows={rows} folders={<FolderWorkflowBoard rows={workflow}/>} registration={canManage?<div>              <h3 className="mb-3 font-semibold">Importar Itens da Obra</h3>
               <CemImportForm contracts={snapshot.contracts.map(c=>({id:c.id,label:c.contract_number+" · "+(snapshot.clients.find(client=>client.id===c.client_id)?.name || c.work_name)}))}/>
               <details className="mt-5 border-t pt-3"><summary className="mb-3 cursor-pointer font-semibold">Montar PROD manualmente</summary>
               <ProdCreationForm
