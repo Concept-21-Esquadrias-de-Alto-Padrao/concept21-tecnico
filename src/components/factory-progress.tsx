@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { factoryMessages, factoryProgress, type FactoryProgress } from "@/lib/factory-progress";
+import { factoryMessages, factoryProgress, hasPartialDeparture, type FactoryProgress } from "@/lib/factory-progress";
 
 const departureDate = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", dateStyle: "short" });
 const stageLabels: Record<string, string> = {
@@ -54,13 +54,13 @@ export function FactoryProgressPanel({orderId}: {orderId: string}) {
               {["Peça", "Etapa atual", "Fabricadas", "Expedidas", "Saídas por romaneio"].map(label => <th className="p-2" scope="col" key={label}>{label}</th>)}
             </tr></thead><tbody>{data.pieces.map((p, i) => <tr key={p.code + i} className="border-b border-border align-top">
               <th className="p-2" scope="row">{p.code}</th>
-              <td className="p-2">{p.stage}<span className="block text-xs text-muted-foreground">{stageLabels[p.stageStatus] ?? p.stageStatus.replaceAll("_", " ")}</span></td>
+              <td className="p-2">{p.stage}<span className="block text-xs text-muted-foreground">{hasPartialDeparture(p) ? "Saída parcial confirmada" : stageLabels[p.stageStatus] ?? p.stageStatus.replaceAll("_", " ")}</span></td>
               <td className="p-2">{p.manufactured ? p.quantity : 0} de {p.quantity}</td>
               <td className="p-2">{p.shipped} de {p.quantity}</td>
               <td className="p-2">{p.trips.length === 0 ? "Sem saída confirmada" : <ul className="space-y-2">{p.trips.map(t =>
                 <li key={t.number}><span className="font-medium">{t.number}</span> · {departureDate.format(new Date(t.at))}
                   <span className="block">{t.qty > 0 ? t.qty + (t.qty === 1 ? " peça completa" : " peças completas") : "Saída parcial de componentes"}</span>
-                  {t.components.length > 0 && <span className="block text-muted-foreground">{t.components.map(c => c.name + " × " + c.qty).join(", ")}</span>}
+                  {t.components.map(c => (t.qty === 0 || c.name !== "Peça completa") && <span className="block text-muted-foreground" key={c.name}>{c.name} × {c.qty}</span>)}
                 </li>)}</ul>}</td>
             </tr>)}</tbody>
           </table></div> : <p className="text-sm">Esta PROD ainda não tem peças ativas.</p>}

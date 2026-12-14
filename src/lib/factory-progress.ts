@@ -27,3 +27,7 @@ export const factoryProgress = z.union([
   z.object({ state: z.enum(Object.keys(factoryMessages) as [keyof typeof factoryMessages, ...(keyof typeof factoryMessages)[]]) }),
 ]);
 export type FactoryProgress = z.infer<typeof factoryProgress>;
+
+export function hasPartialDeparture(row: Pick<z.infer<typeof piece>, "stage" | "shipped" | "quantity" | "trips">) {
+  return row.stage === "Expedição" && row.shipped < row.quantity && row.trips.length > 0;
+}

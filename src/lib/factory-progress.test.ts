@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { factoryMessages, factoryProgress } from "./factory-progress";
+import { factoryMessages, factoryProgress, hasPartialDeparture } from "./factory-progress";
 
 describe("andamento físico da PROD", () => {
   it("mantém a saída de um componente sem somar uma peça à expedição", () => {
@@ -9,6 +9,8 @@ describe("andamento físico da PROD", () => {
         shipped: 0, trips: [{ number: "ROM-HML", at: "2026-12-14T14:00:00Z", qty: 0, components: [{ name: "Marco", qty: 1 }] }] }],
     };
     expect(factoryProgress.parse(sample)).toEqual(sample);
+    expect(hasPartialDeparture(sample.pieces[0])).toBe(true);
+    expect(hasPartialDeparture({ ...sample.pieces[0], trips: [] })).toBe(false);
   });
   it("informa o motivo quando não há uma contagem disponível", () => {
     for (const state of ["not_sent", "unlinked", "revision", "historical", "unavailable"] as const) {
