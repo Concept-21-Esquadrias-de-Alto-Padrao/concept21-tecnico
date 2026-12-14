@@ -22,7 +22,9 @@ export function FactoryProgressPanel({orderId}: {orderId: string}) {
         const response = await fetch("/api/technical/factory-progress/" + encodeURIComponent(orderId), {
           cache: "no-store", signal: controller.signal,
         });
-        const parsed = factoryProgress.parse(await response.json());
+        const parsed = response.status === 401 || response.status === 403
+          ? { state: "forbidden" as const }
+          : factoryProgress.parse(await response.json());
         if (!controller.signal.aborted) setData(parsed);
       } catch {
         if (!controller.signal.aborted) setData({ state: "unavailable" });

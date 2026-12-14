@@ -1,6 +1,15 @@
 import { z } from "zod";
 
-export const technicalFactoryPreview = "https://rnuanogfbhhphnnqxugf.supabase.co";
+export function factoryProgressSource(technicalUrl: string | undefined) {
+  switch (technicalUrl?.trim().replace(/\/$/, "")) {
+    case "https://jothuhbhlnazyobobtnn.supabase.co":
+      return { origin: "https://loqmvdiegizwmpzjthhm.supabase.co", environment: "production" } as const;
+    case "https://rnuanogfbhhphnnqxugf.supabase.co":
+      return { origin: "https://wtwypcjpnvedpbaluzzr.supabase.co", environment: "preview" } as const;
+    default:
+      return null;
+  }
+}
 
 export const factoryMessages = {
   not_sent: "A ordem ainda aguarda envio à Produção.",

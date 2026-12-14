@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { GET } from "../app/api/technical/factory-progress/[orderId]/route";
-import { technicalFactoryPreview } from "./factory-progress";
+const testOrigin = "https://rnuanogfbhhphnnqxugf.supabase.co";
+const officialOrigin = "https://jothuhbhlnazyobobtnn.supabase.co";
 
 const mocks = vi.hoisted(() => ({ guard: vi.fn(), visible: vi.fn(), ticket: vi.fn() }));
 vi.mock("@/lib/server-access", () => ({
@@ -19,7 +20,8 @@ function read() {
 }
 
 beforeEach(() => {
-  vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", technicalFactoryPreview);
+  vi.stubEnv("VERCEL_ENV", "preview");
+  vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", testOrigin);
   mocks.guard.mockResolvedValue({ profile: { company_id: "empresa" }, admin: { rpc: mocks.ticket } });
   mocks.visible.mockResolvedValue({ data: { id: orderId }, error: null });
   mocks.ticket.mockResolvedValue({ data: { state: "issued", payload: "pedido", signature: "assinatura", apiKey: "publica" } });
@@ -57,4 +59,27 @@ it("informa a indisponibilidade quando a Produção não puder responder", async
   const r = await read();
   expect(r.status).toBe(503);
   expect(await r.json()).toEqual({ state: "unavailable" });
+});
+
+it.each([
+  ["production", officialOrigin, "https://loqmvdiegizwmpzjthhm.supabase.co"],
+  ["preview", testOrigin, "https://wtwypcjpnvedpbaluzzr.supabase.co"],
+])("consulta somente a Produção correspondente ao ambiente %s", async (environment, technical, production) => {
+  vi.stubEnv("VERCEL_ENV", environment);
+  vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", technical);
+  vi.mocked(fetch).mockResolvedValue(Response.json({ state: "unlinked" }));
+  expect((await read()).status).toBe(200);
+  expect(fetch).toHaveBeenCalledWith(production + "/rest/v1/rpc/production_read_factory_progress", expect.objectContaining({
+    method: "POST", cache: "no-store", redirect: "error",
+  }));
+});
+
+it.each([
+  ["preview", officialOrigin], ["production", testOrigin], ["production", "https://example.invalid"],
+])("recusa uma combinação de ambientes sem consultar dados", async (environment, technical) => {
+  vi.stubEnv("VERCEL_ENV", environment);
+  vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", technical);
+  expect((await read()).status).toBe(404);
+  expect(mocks.ticket).not.toHaveBeenCalled();
+  expect(fetch).not.toHaveBeenCalled();
 });

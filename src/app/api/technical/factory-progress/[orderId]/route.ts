@@ -1,9 +1,8 @@
 import { z } from "zod";
-import { factoryProgress, technicalFactoryPreview, type FactoryProgress } from "@/lib/factory-progress";
+import { factoryProgress, factoryProgressSource, type FactoryProgress } from "@/lib/factory-progress";
 import { getHttpStatus, requirePermissionAccess } from "@/lib/server-access";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
-const productionUrl = "https://wtwypcjpnvedpbaluzzr.supabase.co/rest/v1/rpc/production_read_factory_progress";
 const ticketSchema = z.object({ state: z.literal("issued"), payload: z.string(), signature: z.string(), apiKey: z.string() });
 
 function respond(result: FactoryProgress, status = 200) {
@@ -11,7 +10,9 @@ function respond(result: FactoryProgress, status = 200) {
 }
 
 export async function GET(_request: Request, {params}: {params: Promise<{orderId: string}>}) {
-  if (process.env.NEXT_PUBLIC_SUPABASE_URL !== technicalFactoryPreview) return respond({ state: "not_visible" }, 404);
+  const source = factoryProgressSource(process.env.NEXT_PUBLIC_SUPABASE_URL);
+  const environment = process.env.VERCEL_ENV === "production" ? "production" : "preview";
+  if (source?.environment !== environment) return respond({ state: "not_visible" }, 404);
   const { orderId } = await params;
   if (!z.string().regex(/^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i).safeParse(orderId).success) {
     return respond({ state: "not_visible" }, 404);
@@ -28,7 +29,7 @@ export async function GET(_request: Request, {params}: {params: Promise<{orderId
     if (result.data?.state === "not_sent") return respond({ state: "not_sent" });
     if (result.data?.state === "not_visible") return respond({ state: "not_visible" }, 404);
     const ticket = ticketSchema.parse(result.data);
-    const response = await fetch(productionUrl, {
+    const response = await fetch(source.origin + "/rest/v1/rpc/production_read_factory_progress", {
       method: "POST", headers: { apikey: ticket.apiKey, "Content-Type": "application/json" },
       cache: "no-store", redirect: "error", signal: AbortSignal.timeout(7000),
       body: JSON.stringify({ p_payload: ticket.payload, p_signature: ticket.signature }),
